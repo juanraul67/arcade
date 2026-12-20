@@ -18,14 +18,23 @@ Camera::~Camera(){}
 
 void Camera::setEye(glm::vec3 eye){
     this->eye = eye;
-    this->P = calculateP();
+    this->V = calculateV();
 }
 void Camera::setCenter(glm::vec3 center){
     this->center = center;
-    this->P = calculateP();
+    this->V = calculateV();
 }
 void Camera::setUp(glm::vec3 up){
     this->up = up;
+    this->V = calculateV();
+}
+
+void Camera::setFovy(float fovy){
+    this->fovy = fovy;
+    this->P = calculateP();
+}
+void Camera::setAR(float aR){
+    this->aR = aR;
     this->P = calculateP();
 }
 glm::mat4 Camera::getP(){
