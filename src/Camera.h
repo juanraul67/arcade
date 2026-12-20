@@ -20,6 +20,7 @@ class Camera{
         glm::vec3 getEye();
         glm::vec3 getCenter();
         glm::vec3 getUp();
+        float getFovy();
         ~Camera();
 
     private:

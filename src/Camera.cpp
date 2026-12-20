@@ -52,7 +52,9 @@ glm::vec3 Camera::getCenter(){
 glm::vec3 Camera::getUp(){
     return this->up;
 }
-
+float Camera::getFovy(){
+    return this->fovy;
+}
 glm::mat4 Camera::calculateP(){
     return glm::lookAt(this->eye, this->center, this->up);
 }
