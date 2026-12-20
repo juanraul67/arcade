@@ -9,6 +9,7 @@ struct Plane{
 
 class Camera{
     public:
+        Camera();
         Camera(glm::vec3 eye, glm::vec3 center, glm::vec3 up, float fovy, float aR, Plane plane);
         void setEye(glm::vec3 eye);
         void setCenter(glm::vec3 center);
