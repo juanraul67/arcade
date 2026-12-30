@@ -3,8 +3,10 @@
 #include <GLFW/glfw3.h>
 #include "Shaders.h"
 #include "Model.h"
+#include "Camera.h"
 
 void configScene();
+void setCamera();
 void renderScene();
 void drawObject(Model &model, glm::vec3 color, glm::mat4 P, glm::mat4 V, glm::mat4 M);
 void drawSuelo (glm::mat4 P, glm::mat4 V, glm::mat4 M);
@@ -13,6 +15,9 @@ void drawHelice(glm::mat4 P, glm::mat4 V, glm::mat4 M);
 
 void funFramebufferSize(GLFWwindow* window, int width, int height);
 void funKey            (GLFWwindow* window, int key  , int scancode, int action, int mods);
+void funScroll         (GLFWwindow* window, double xoffset, double yoffset);
+void funCursorPos      (GLFWwindow* window, double xpos, double ypos);
+
 
 // Shaders
    Shaders shaders;
@@ -20,6 +25,11 @@ void funKey            (GLFWwindow* window, int key  , int scancode, int action,
 // Modelos
    Model plane;
    Model triangle;
+
+// Camera
+   Camera camera;
+   float alphaX = 0.0;
+   float alphaY = 0.0;
 
 // Viewport
    int w = 500;
@@ -62,7 +72,12 @@ int main() {
  // Configuramos los CallBacks
     glfwSetFramebufferSizeCallback(window, funFramebufferSize);
     glfwSetKeyCallback(window, funKey);
+    glfwSetScrollCallback   (window, funScroll);
+    glfwSetCursorPosCallback(window, funCursorPos);
 
+
+ // Camera
+    setCamera();
  // Entramos en el bucle de renderizado
     configScene();
     while(!glfwWindowShouldClose(window)) {
@@ -76,6 +91,22 @@ int main() {
     return 0;
 }
 
+void setCamera(){
+   float fovy   = 30.0;
+   Plane planes;
+   planes.nplane = 0.1;
+   planes.fplane = 25.0;
+   float aspect = (float)w/(float)h;
+
+   float x = 10.0f*glm::cos(glm::radians(alphaY))*glm::sin(glm::radians(alphaX));
+   float y = 10.0f*glm::sin(glm::radians(alphaY));
+   float z = 10.0f*glm::cos(glm::radians(alphaY))*glm::cos(glm::radians(alphaX));
+   glm::vec3 eye   (x, y, z);
+   glm::vec3 center(0.0, 0.0,  0.0);
+   glm::vec3 up    (0.0, 1.0,  0.0);
+
+   camera = Camera(eye, center, up, fovy, aspect, planes);
+}
 void configScene() {
 
  // Test de profundidad
@@ -94,31 +125,18 @@ void configScene() {
 void renderScene() {
 
  // Borramos el buffer de color
-    glClearColor(0.0, 0.0, 0.0, 0.0);
+    glClearColor(0.3, 0.3, 0.3, 1.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
  // Indicamos los shaders a utilizar
-    shaders.useShaders();
-
- // Matriz P
-    float fovy   = 60.0;
-    float nplane =  0.1;
-    float fplane = 25.0;
-    float aspect = (float)w/(float)h;
-    glm::mat4 P = glm::perspective(glm::radians(fovy), aspect, nplane, fplane);
-
- // Matriz V
-    glm::vec3 eye   (0.0, 0.0, 10.0);
-    glm::vec3 center(0.0, 0.0,  0.0);
-    glm::vec3 up    (0.0, 1.0,  0.0);
-    glm::mat4 V = glm::lookAt(eye, center, up);
+    shaders.useShaders();   
 
  // Dibujamos la escena
-    drawSuelo(P,V,I);
+    drawSuelo(camera.getP(),camera.getV(),I);
 
     glm::mat4 T = glm::translate(I, glm::vec3(0.0, 0.0, desZ));
     glm::mat4 R = glm::rotate   (I, glm::radians(rotZ), glm::vec3(0, 0, 1));
-    drawHelice(P,V,R*T);
+    drawHelice(camera.getP(),camera.getV(),R*T);
 
 }
 
@@ -168,6 +186,7 @@ void funFramebufferSize(GLFWwindow* window, int width, int height) {
  // Actualizacion de w y h
     w = width;
     h = height;
+    camera.setAR(float(w)/float(h));
 
 }
 
@@ -184,3 +203,33 @@ void funKey(GLFWwindow* window, int key  , int scancode, int action, int mods) {
     }
 
 }
+
+void funScroll(GLFWwindow* window, double xoffset, double yoffset) {
+    float fovy = camera.getFovy();
+
+    if(yoffset>0) fovy -= fovy>10.0f ? 5.0f : 0.0f;
+    if(yoffset<0) fovy += fovy<90.0f ? 5.0f : 0.0f;
+
+    camera.setFovy(fovy);
+
+}
+
+void funCursorPos(GLFWwindow* window, double xpos, double ypos) {
+
+    if(glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_RELEASE) return;
+
+    float limY = 89.0;
+    alphaX = 90.0*(2.0*xpos/(float)w - 1.0);
+    alphaY = 90.0*(1.0 - 2.0*ypos/(float)h);
+    if(alphaY<-limY) alphaY = -limY;
+    if(alphaY> limY) alphaY =  limY;
+
+    float x = 10.0f*glm::cos(glm::radians(alphaY))*glm::sin(glm::radians(alphaX));
+    float y = 10.0f*glm::sin(glm::radians(alphaY));
+    float z = 10.0f*glm::cos(glm::radians(alphaY))*glm::cos(glm::radians(alphaX));
+
+    camera.setEye(glm::vec3(x, y, z));
+
+}
+
+

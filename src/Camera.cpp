@@ -66,9 +66,9 @@ float Camera::getFovy(){
     return this->fovy;
 }
 glm::mat4 Camera::calculateP(){
-    return glm::lookAt(this->eye, this->center, this->up);
+    return glm::perspective(glm::radians(this->fovy), this->aR, this->plane.nplane, this->plane.fplane);
 }
 
 glm::mat4 Camera::calculateV(){
-    return glm::perspective(this->fovy, this->aR, this->plane.nplane, this->plane.fplane);
+    return glm::lookAt(this->eye, this->center, this->up);
 }
