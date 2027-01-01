@@ -24,7 +24,7 @@ void funCursorPos      (GLFWwindow* window, double xpos, double ypos);
 // Modelos
    Model sphere;
    Model plane;
-   Model cube;
+   Model box;
 
 // Imagenes (texturas)
    Texture imgNoEmissive;
@@ -32,12 +32,16 @@ void funCursorPos      (GLFWwindow* window, double xpos, double ypos);
    Texture imgGold;
    Texture imgEarth;
    Texture imgChess;
-   Texture imgCubeDiffuse;
-   Texture imgCubeSpecular;
    Texture imgWindow;
    Texture imgWallDiffuse;
    Texture imgWallSpecular;
    Texture imgWallNormal;
+
+// Caja
+   Texture cajaDiffuse;
+   Texture cajaSpecular;
+   Texture cajaEmissive;
+   Texture cajaNormal;
 
 // Luces y materiales
    #define   NLD 1
@@ -54,7 +58,7 @@ void funCursorPos      (GLFWwindow* window, double xpos, double ypos);
    Textures  texGold;
    Textures  texEarth;
    Textures  texChess;
-   Textures  texCube;
+   Textures  texBox;
    Textures  texWindow;
    Textures  texWall;
 
@@ -69,7 +73,6 @@ void funCursorPos      (GLFWwindow* window, double xpos, double ypos);
 
 // Movimiento de camara
    Camera camera;
-   float fovy   = 60.0;
    float alphaX =  0.0;
    float alphaY =  0.0;
 
@@ -139,7 +142,7 @@ void configScene() {
  // Modelos
     sphere.initModel("resources/models/sphere.obj");
     plane.initModel("resources/models/plane.obj");
-    cube.initModel("resources/models/cube.obj");
+    box.initModel("resources/models/caja.obj");
 
  // Imagenes (texturas)
     imgNoEmissive.initTexture("resources/textures/imgNoEmissive.png");
@@ -147,12 +150,16 @@ void configScene() {
     imgGold.initTexture("resources/textures/imgGold.png");
     imgEarth.initTexture("resources/textures/imgEarth.png");
     imgChess.initTexture("resources/textures/imgChess.png");
-    imgCubeDiffuse.initTexture("resources/textures/imgCubeDiffuse.png");
-    imgCubeSpecular.initTexture("resources/textures/imgCubeSpecular.png");
     imgWindow.initTexture("resources/textures/imgWindow.png");
     imgWallDiffuse.initTexture("resources/textures/imgWallDiffuse.png");
     imgWallSpecular.initTexture("resources/textures/imgWallSpecular.png");
     imgWallNormal.initTexture("resources/textures/imgWallNormal.png");
+
+ // Caja
+    cajaDiffuse.initTexture("resources/textures/caja_textures/caja_diffuse.png");
+    cajaSpecular.initTexture("resources/textures/caja_textures/caja_specular.png");
+    cajaEmissive.initTexture("resources/textures/caja_textures/caja_emissive.png");
+    cajaNormal.initTexture("resources/textures/caja_textures/caja_normal.png");
 
  // Luz ambiental global
     lightG.ambient = glm::vec3(0.5, 0.5, 0.5);
@@ -237,11 +244,6 @@ void configScene() {
     texChess.normal    = 0;
     texChess.shininess = 10.0;
 
-    texCube.diffuse    = imgCubeDiffuse.getTexture();
-    texCube.specular   = imgCubeSpecular.getTexture();
-    texCube.emissive   = imgNoEmissive.getTexture();
-    texCube.normal     = 0;
-    texCube.shininess  = 10.0;
 
     texWindow.diffuse   = imgWindow.getTexture();
     texWindow.specular  = imgWindow.getTexture();
@@ -255,6 +257,12 @@ void configScene() {
     texWall.normal     = imgWallNormal.getTexture();
     texWall.shininess  = 51.2;
 
+ // Caja
+    texBox.diffuse = cajaDiffuse.getTexture();
+    texBox.specular = cajaSpecular.getTexture();
+    texBox.emissive = cajaEmissive.getTexture();
+    texBox.normal = cajaNormal.getTexture();
+    texBox.shininess = 16.0;
 }
 
 void renderScene() {
@@ -266,24 +274,12 @@ void renderScene() {
  // Indicamos los shaders a utilizar
     shaders.useShaders();
 
- // Matriz P
-    float nplane =  0.1;
-    float fplane = 25.0;
-    float aspect = (float)w/(float)h;
-    glm::mat4 P = glm::perspective(glm::radians(fovy), aspect, nplane, fplane);
-
- // Matriz V
-    float x = 10.0f*glm::cos(glm::radians(alphaY))*glm::sin(glm::radians(alphaX));
-    float y = 10.0f*glm::sin(glm::radians(alphaY));
-    float z = 10.0f*glm::cos(glm::radians(alphaY))*glm::cos(glm::radians(alphaX));
-    glm::vec3 eye   (  x,   y,   z);
-    glm::vec3 center(0.0, 0.0,  0.0);
-    glm::vec3 up    (0.0, 1.0,  0.0);
-    glm::mat4 V = glm::lookAt(eye, center, up);
-    shaders.setVec3("ueye",eye);
-
+ // P
+    glm::mat4 P = camera.getP();
+ // V
+    glm::mat4 V = camera.getV();
  // Fijamos las luces
-    setLights(P,V);
+    setLights(P, V);
 
  // Dibujamos la escena
     glm::mat4 S = glm::scale    (I, glm::vec3(4.0, 1.0, 4.0));
@@ -293,7 +289,7 @@ void renderScene() {
     glm::mat4 Ry = glm::rotate   (I, glm::radians(rotY), glm::vec3(0,1,0));
     glm::mat4 Rx = glm::rotate   (I, glm::radians(rotX), glm::vec3(1,0,0));
     glm::mat4 Tz = glm::translate(I, glm::vec3(0.0, 0.0, desZ));
-    drawObjectTex(cube, texCube, P, V, Tz * Rx * Ry);
+    drawObjectTex(box, texBox, P, V, Tz * Rx * Ry);
 
     glm::mat4 Rv = glm::rotate   (I, glm::radians(90.0f), glm::vec3(1,0,0));
     glm::mat4 Tv = glm::translate(I, glm::vec3(0.0, 0.0, 3.0));
